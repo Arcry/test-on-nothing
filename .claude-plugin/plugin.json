@@ -1,0 +1,8 @@
+{
+  "name": "test-on-nothing",
+  "version": "0.1.0",
+  "description": "A task log that keeps itself from Claude Code's session files, a check of your rollback rule on it, and trials of setup changes judged by limits written down in advance. Everything stays on your computer.",
+  "author": {"name": "Arcry"},
+  "repository": "https://github.com/Arcry/test-on-nothing",
+  "license": "MIT"
+}
