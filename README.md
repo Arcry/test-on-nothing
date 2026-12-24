@@ -90,6 +90,23 @@ print(rollback_rate(new_rule.verdict, tasks, cost_mult=1.5, count_incidents=Fals
 
 `count_incidents=False` works only with the new rule. The old one ignores the mark it sets.
 
+## Check your own rule
+
+You do not need this code to check a different rule. Give your coding agent your task table and ask:
+
+> Here is the rule I use to keep or roll back a change: (your rule, with how many tasks you look at after a change and
+> what you compare them with). The file tasks.csv has one row per task, from a stretch with no change. Read only that
+> file. Draw random windows from it with nothing changed, and tell me how often my rule says "roll back". Then make the
+> windows worse on purpose, in the columns my rule reads, and tell me how often it notices. Use my window and my
+> columns. If there are not enough rows for one window plus one baseline, do not estimate. Tell me what to record.
+
+I planned to add a Claude Code skill for this. First I tried plain requests without it, on two made-up rules, three
+runs each. Claude Sonnet 5.6 did both halves of the check every time, so there is no skill. Six runs are a rough test,
+and each request asked for a check on the data.
+
+Two sentences in the prompt come from what I saw in those runs and in three more on a table that was too short. The
+agent opened files next to the table that it did not need, and with too few rows it gave a rough estimate.
+
 ## What this is not
 
 This is not the source of the article's numbers. The article's 77% and 18% false alarms and its table come from the
