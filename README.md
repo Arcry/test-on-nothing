@@ -107,6 +107,40 @@ and each request asked for a check on the data.
 Two sentences in the prompt come from what I saw in those runs and in three more on a table that was too short. The
 agent opened files next to the table that it did not need, and with too few rows it gave a rough estimate.
 
+## Run a change as a trial
+
+The article treats a change to an agent's setup as a trial: write down what you expect, then judge by what you wrote.
+You can do that with two requests, in two sessions.
+
+Before the change:
+
+> I want to change my agent's setup: (the change, and the file it goes in). I expect (which number) to move by (how
+> much). The file tasks.csv has my past tasks, one row per task, with a date. Do not make the change yet. First write a
+> note to a file: the number I expect to move and by how much, how many tasks after the change we will look at, which
+> earlier tasks we compare them with, and a rule with numbers for when to roll back. Then test the rule. Draw random
+> windows from my past tasks with nothing changed, then make the windows worse on purpose, and show me how often it says
+> "roll back" in each case. If there are not enough rows, do not estimate, tell me. Stop there and wait for my OK. Then
+> keep a copy of the setup file and make the change.
+
+When the tasks are in:
+
+> On (date) I changed my agent's setup. The note from that day is in (file), and the tasks are in tasks.csv. Judge the
+> tasks since that date by the limits in the note, not by new ones. If there are fewer tasks than the note asks for, say
+> so and give no verdict. If a task had an incident, ask me whether the change caused it before you count it. An empty
+> cell means nobody checked. Tell me if the number moved as I expected and what the rule says. Do not roll anything back
+> yourself.
+
+I planned a skill for this too, and tried Claude Sonnet 5.6 without it first, on made-up data, three runs for each
+request. It did most of the work without being told how. It wrote down what to expect and when to roll back. Given a log
+with the limits already in it, it judged by them. So there is no skill here either.
+
+The prompts ask for what it missed. In all three setup runs it wrote the note after the change, not before. It simulated
+tasks with no change and tasks where the change helped, but never tasks that got worse. In one of the three verdicts it
+read an empty cell as "not caused by the change" and said to keep the change.
+
+Six runs are a rough test, and I have not run these exact prompts. My test requests were shorter, and both asked for a
+verdict or a way to reach one, so I don't know if the agent would run a trial without being asked.
+
 ## What this is not
 
 This is not the source of the article's numbers. The article's 77% and 18% false alarms and its table come from the
