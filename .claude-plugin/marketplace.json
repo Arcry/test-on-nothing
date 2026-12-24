@@ -1,0 +1,12 @@
+{
+  "name": "test-on-nothing",
+  "description": "One plugin: a task log that keeps itself, and trials of changes to a coding agent's setup.",
+  "owner": {"name": "Arcry"},
+  "plugins": [
+    {
+      "name": "test-on-nothing",
+      "source": "./",
+      "description": "A task log that keeps itself from Claude Code's session files, a check of your rollback rule on it, and trials of setup changes judged by limits written down in advance. Everything stays on your computer."
+    }
+  ]
+}
