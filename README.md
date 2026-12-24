@@ -7,6 +7,9 @@ if the rule notices.
 Two words you will see below. A *window* is the five tasks the rule judges. The *baseline* is the 30 tasks it compares
 them with. Here both are picked at random from the same list, so there is no real change to find.
 
+If you use Claude Code, there is also a [plugin](#the-plugin-a-task-log-that-keeps-itself). It builds the list from your
+own sessions, so you have something to run the check on.
+
 Companion to an article on HackerNoon (the link will be added here when it is published).
 
 ## Run it
@@ -62,7 +65,10 @@ mark the cause of each incident correctly.
 - `check.py`: breaks windows on purpose, counts rollbacks and prints the table.
 - `make_example.py`: writes the synthetic example.
 - `example_tasks.csv`: 200 synthetic tasks.
-- `tests/`: tests for the rules and the check.
+- `scripts/`: the plugin's code. `tasklog.py` reads session files and keeps the log, `trial.py` has the commands,
+  `hook.py` runs at session start, `weights.json` holds the cost weights.
+- `skills/trial/`, `hooks/`, `.claude-plugin/`: what makes this repository a Claude Code plugin.
+- `tests/`: tests for the rules, the check and the plugin. The session files in them are made up.
 
 ## Your own data
 
@@ -90,6 +96,90 @@ print(rollback_rate(new_rule.verdict, tasks, cost_mult=1.5, count_incidents=Fals
 
 `count_incidents=False` works only with the new rule. The old one ignores the mark it sets.
 
+## The plugin: a task log that keeps itself
+
+The check needs a table of tasks, and few people keep one up by hand for long. If you use Claude Code, this plugin
+builds the table from the session files that Claude Code already writes on your computer.
+
+In a Claude Code session:
+
+```text
+/plugin install test-on-nothing --marketplace Arcry/test-on-nothing
+```
+
+Or in a terminal: `claude plugin install test-on-nothing --marketplace Arcry/test-on-nothing`. Then start a new
+session.
+
+You need macOS or Linux, and Python 3.10 or newer as `python3`. Check with `python3 --version`: the Python that Apple
+ships can be older, and then the hook quietly does nothing. If your Claude Code does not know `--marketplace`, update
+it, or run `/plugin marketplace add Arcry/test-on-nothing` and then
+`/plugin install test-on-nothing@test-on-nothing`.
+
+Ask in plain words:
+
+- **"What is in my task log?"** The first run reads the session files you still have, which can take 20 seconds or so.
+  After that a hook adds new sessions in the background each time a session starts.
+- **"How often does the rollback rule cry wolf on my sessions?"** You get a table like the one in "Run it", for the new
+  rule and your own sessions, with a 95% interval for each number. It needs 35 finished sessions that you typed in.
+- **"I want to change my CLAUDE.md and tell later whether it helped."** The plugin writes down the target, the expected
+  shift and the rule. Only then the change is made. After five sessions it gives the verdict by what was written down.
+  The decision is yours, and it keeps count of how often you went against the rule.
+
+Claude Code deletes terminal sessions after 30 days by default (`cleanupPeriodDays`), so the first log can be short.
+Sessions from the desktop app are kept. Once a session is in the log, its row stays.
+
+### What a row is
+
+- A row is one session, not one task. It covers the session up to its first pause longer than 12 hours. What came later
+  goes only into `cost_all`, so `cost` does not keep growing in old rows, and sessions before and after a change are
+  measured the same way.
+- A forked session is counted from the point where it left the original.
+- Sessions that nobody typed in, such as scheduled runs, are logged but stay out of the rule.
+- `cost` is in units: tokens weighted by kind and by model, at list prices from the date in `scripts/weights.json`. A
+  unit is close to a dollar at list price. It is not your bill. A model that is not in the table gets a default weight
+  and is named in the output.
+- A session that starts while the plugin is on gets a setup version: a hash of the instruction files, agents, skills,
+  commands, hooks and settings, both your own and the project's, and of your plugin versions. If the five sessions of a
+  trial ran on more than one version, the verdict says so.
+
+### What it stores
+
+The plugin makes no network calls. Its log is in `~/.claude/test-on-nothing/`:
+
+- `sessions.csv`: dates, token counts, cost, counts of human turns and subagents, model names, the Claude Code version,
+  and the project as a folder name plus a short hash of its path.
+- `state.json`: the same counts per file and hour, and short hashes of record ids, which is how it spots forks.
+- `setups.jsonl` and `setups/`: for each setup version, the names of your setup files and a hash of each.
+- `trials.csv` and `marks.csv`: your trials and the marks you gave to sessions, in your own words.
+- `errors.log`: the time, type and code line of an error in the hook.
+
+It does not store message text, tool output, the contents of your settings or instruction files, git branch names or
+full paths. When you ask the agent about the log, what the script prints becomes part of that conversation, like the
+output of any other command. That includes project folder names.
+
+### What it does not do
+
+- It does not count fix rounds, questions or incidents, because session files do not record them. Without your marks
+  the rule has only its target and its cost guard. Before a verdict it asks you about incidents in the five sessions.
+- It does not restore your files. It asks how you will get the old version back and writes your answer down.
+- It counts a little less than Claude Code itself does. On my sessions Claude Code's own token total is about 10%
+  higher at the median.
+- It runs one trial at a time.
+- It tells forks from originals by when the files were created. If you move `~/.claude` to another computer before the
+  first run, some forks may be counted wrong.
+- The verdict is worked out from the log, so it can change if you add a mark or return to a session from the window.
+- The format of session files is not a public interface, and a Claude Code update can break the reading. Ask "run the
+  task log's selfcheck" to see if it still works. Records that could not be read should be zero or close to it.
+
+The built-in rule is `new_rule.py`. I tuned its limits on my own tasks, and as of December 2026 it has not judged a
+single live trial. Five sessions prove nothing. Look at the table on your own sessions before you trust the verdict.
+
+### Turn it off or remove it
+
+- Stop the hook but keep the plugin: `touch ~/.claude/test-on-nothing/off`.
+- Remove the plugin: `claude plugin uninstall test-on-nothing@test-on-nothing`. The log stays.
+- Delete the log, with your trials and marks: `rm -r ~/.claude/test-on-nothing`.
+
 ## Check your own rule
 
 You do not need this code to check a different rule. Give your coding agent your task table and ask:
@@ -101,8 +191,9 @@ You do not need this code to check a different rule. Give your coding agent your
 > columns. If there are not enough rows for one window plus one baseline, do not estimate. Tell me what to record.
 
 I planned to add a Claude Code skill for this. First I tried plain requests without it, on two made-up rules, three
-runs each. Claude Sonnet 5.6 did both halves of the check every time, so there is no skill. Six runs are a rough test,
-and each request asked for a check on the data.
+runs each. Claude Sonnet 5.6 did both halves of the check every time, so the check itself needs no skill. Six runs are
+a rough test, and each request asked for a check on the data. The plugin above does not teach the agent this check. It
+keeps the table that the check needs.
 
 Two sentences in the prompt come from what I saw in those runs and in three more on a table that was too short. The
 agent opened files next to the table that it did not need, and with too few rows it gave a rough estimate.
@@ -132,7 +223,8 @@ When the tasks are in:
 
 I planned a skill for this too, and tried Claude Sonnet 5.6 without it first, on made-up data, three runs for each
 request. It did most of the work without being told how. It wrote down what to expect and when to roll back. Given a log
-with the limits already in it, it judged by them. So there is no skill here either.
+with the limits already in it, it judged by them. So the method needs no skill either. What a request cannot do is keep
+a log between sessions and apply the same written rule every time. That part is the plugin above.
 
 The prompts ask for what it missed. In all three setup runs it wrote the note after the change, not before. It simulated
 tasks with no change and tasks where the change helped, but never tasks that got worse. In one of the three verdicts it
