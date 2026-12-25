@@ -35,7 +35,7 @@ New rule: incidents are not counted here. No change was made, so none can be its
 ```
 <!-- output:end -->
 
-The example data is synthetic. It shows how the check works. It does not reproduce the article's numbers.
+The example data is synthetic, so it does not reproduce the article's numbers.
 
 ## Reading the table
 
@@ -76,8 +76,8 @@ Make a CSV file with one task per row and these columns:
 
 - `cost`: what the task cost, in any unit.
 - `fix_rounds`, `questions`, `incident`: how many of each the task had.
-- `incident_from_change`: `yes`, `no` or empty if nobody has checked. The table does not use it. You need it when you
-  call `new_rule.verdict` on a real change.
+- `incident_from_change`: `yes`, `no` or empty if nobody has checked. `check.py` does not use it. You need it when
+  you call `new_rule.verdict` on a real change.
 
 An empty cell means "no value". You need at least 35 rows, and every row needs a positive `cost`. If `fix_rounds` is
 empty everywhere, the last row of the table tells you nothing.
@@ -98,8 +98,8 @@ print(rollback_rate(new_rule.verdict, tasks, cost_mult=1.5, count_incidents=Fals
 
 ## The plugin: a task log that keeps itself
 
-The check needs a table of tasks, and few people keep one up by hand for long. If you use Claude Code, this plugin
-builds the table from the session files that Claude Code already writes on your computer.
+The check needs a table of tasks. If you use Claude Code, this plugin builds it from the session files that Claude Code
+already writes on your computer.
 
 In a Claude Code session:
 
@@ -122,8 +122,8 @@ Ask in plain words:
 - **"How often does the rollback rule cry wolf on my sessions?"** You get a table like the one in "Run it", for the new
   rule and your own sessions, with a 95% interval for each number. It needs 35 finished sessions that you typed in.
 - **"I want to change my CLAUDE.md and tell later whether it helped."** The plugin writes down the target, the expected
-  shift and the rule. Only then the change is made. After five sessions it gives the verdict by what was written down.
-  The decision is yours, and it keeps count of how often you went against the rule.
+  shift and the rule before the change is made. After five sessions it gives the verdict by what was written down. The
+  decision is yours, and it keeps count of how often you went against the rule.
 
 Claude Code deletes terminal sessions after 30 days by default (`cleanupPeriodDays`), so the first log can be short.
 Sessions from the desktop app are kept. Once a session is in the log, its row stays.
@@ -136,8 +136,8 @@ Sessions from the desktop app are kept. Once a session is in the log, its row st
 - A forked session is counted from the point where it left the original.
 - Sessions that nobody typed in, such as scheduled runs, are logged but stay out of the rule.
 - `cost` is in units: tokens weighted by kind and by model, at list prices from the date in `scripts/weights.json`. A
-  unit is close to a dollar at list price. It is not your bill. A model that is not in the table gets a default weight
-  and is named in the output.
+  unit is close to a dollar at list price. It is not your bill. A model that is missing from `weights.json` gets a
+  default weight and is named in the output.
 - A session that starts while the plugin is on gets a setup version: a hash of the instruction files, agents, skills,
   commands, hooks and settings, both your own and the project's, and of your plugin versions. If the five sessions of a
   trial ran on more than one version, the verdict says so.
@@ -190,13 +190,10 @@ You do not need this code to check a different rule. Give your coding agent your
 > windows worse on purpose, in the columns my rule reads, and tell me how often it notices. Use my window and my
 > columns. If there are not enough rows for one window plus one baseline, do not estimate. Tell me what to record.
 
-I planned to add a Claude Code skill for this. First I tried plain requests without it, on two made-up rules, three
-runs each. Claude Sonnet 5.6 did both halves of the check every time, so the check itself needs no skill. Six runs are
-a rough test, and each request asked for a check on the data. The plugin above does not teach the agent this check. It
-keeps the table that the check needs.
-
-Two sentences in the prompt come from what I saw in those runs and in three more on a table that was too short. The
-agent opened files next to the table that it did not need, and with too few rows it gave a rough estimate.
+I first planned a Claude Code skill for this. Then I tried plain requests on two made-up rules, three runs each, and
+Claude Sonnet 5.6 did both halves of the check every time. That is a rough test, but it was enough to drop the skill.
+The prompt says "Read only that file" and "do not estimate" because in these and three more runs the agent opened files
+it did not need, and gave a rough estimate when the table was too short.
 
 ## Run a change as a trial
 
@@ -235,8 +232,8 @@ verdict or a way to reach one, so I don't know if the agent would run a trial wi
 
 ## What this is not
 
-This is not the source of the article's numbers. The article's 77% and 18% false alarms and its table come from the
-author's full script, run on a private task log. The article also gives 75% for the short old rule, and 45% for the same
+This is not the source of the article's numbers. The article's 77% and 18% false alarms and its table come from my
+full script, run on my private task log. The article also gives 75% for the short old rule, and 45% for the same
 rule without incidents. Those come from the code in `old_rule.py`, run on the same log. Neither the script nor the log
 is here, so you cannot reproduce those numbers from this repository.
 
